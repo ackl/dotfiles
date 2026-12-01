@@ -66,7 +66,9 @@ return {
         -- or a suggestion from your LSP for this to activate.
         map('gra', vim.lsp.buf.code_action, '[G]oto Code [A]ction', { 'n', 'x' })
 
-        map('<leader>T', vim.lsp.buf.format, 'format code')
+        map('<leader>T', function()
+          require('conform').format { async = true, lsp_format = 'fallback' }
+        end, 'format code')
 
         -- Find references for the word under your cursor.
         map('grr', require('telescope.builtin').lsp_references, '[G]oto [R]eferences')
@@ -79,6 +81,8 @@ return {
         --  This is where a variable was first declared, or where a function is defined, etc.
         --  To jump back, press <C-t>.
         map('grd', require('telescope.builtin').lsp_definitions, '[G]oto [D]efinition')
+        map('gd', require('telescope.builtin').lsp_definitions, '[G]oto [D]efinition')
+        map('K', vim.lsp.buf.hover, 'Hover Documentation')
 
         -- WARN: This is not Goto Definition, this is Goto Declaration.
         --  For example, in C this would take you to the header.
@@ -190,6 +194,8 @@ return {
     -- 2. others
     -- Both these tables have an identical structure of language server names as keys and
     -- a table of language server configuration as values.
+    local default_vtsls_root_dir = vim.lsp.config.vtsls.root_dir
+
     ---@class LspServersConfig
     ---@field mason table<string, vim.lsp.Config>
     ---@field others table<string, vim.lsp.Config>
@@ -215,7 +221,18 @@ return {
         -- ts_ls = {},
         --
         eslint = {},
-        vtsls = {},
+        vtsls = {
+          root_dir = function(bufnr, on_dir)
+            -- Netlify can leave deno.lock files inside an otherwise Node-based workspace.
+            local workspace = vim.fs.root(bufnr, { 'pnpm-workspace.yaml' })
+            local deno = vim.fs.root(bufnr, { 'deno.json', 'deno.jsonc' })
+            if workspace and (not deno or #deno < #workspace) then
+              on_dir(workspace)
+            else
+              default_vtsls_root_dir(bufnr, on_dir)
+            end
+          end,
+        },
         yamlls = {
           settings = {
             yaml = {
@@ -272,6 +289,8 @@ return {
       -- Structure is identical to the mason table from above.
       others = {
         -- dartls = {},
+        -- rustup's rust-analyzer (not Mason's) so it matches each repo's rust-toolchain.toml
+        rust_analyzer = {},
       },
     }
 

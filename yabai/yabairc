@@ -17,6 +17,8 @@ yabai -m rule --add app="System Settings$" manage=off
 yabai -m rule --add app="^Activity Monitor$" manage=off
 yabai -m rule --add app="Brave Browser" title="Bitwarden" manage=off
 yabai -m rule --add app="Digital Colour Meter" sticky=on
+# scratchpad terminal, toggled from skhd (alt - return); needs the scripting addition
+yabai -m rule --add label=scratchpad app="^kitty$" title="^scratchpad$" scratchpad=term sticky=on grid=9:9:1:1:7:7
 
 yabai -m config                                 \
     layout                       bsp            \

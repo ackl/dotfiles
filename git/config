@@ -16,6 +16,7 @@
   dc = diff --cached
   ls = ls-files
   ls-ignored = ls-files -o -i --exclude-standard
+	lola = log --graph --decorate --pretty='format:%C(auto)%h %d %s %C(green)%an%C(bold blue) %ad' --abbrev-commit --all --date=relative
 [pager]
 	color = true
 [core]

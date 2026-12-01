@@ -72,29 +72,16 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(os.readlink(kitty), "missing-kitty")
 
     def test_repeat_install_does_not_create_another_backup(self):
-        self.install("git", "omarchy")
+        self.install("git", "kitty")
         backups = self.backups()
-        self.install("git", "omarchy")
+        self.install("git", "kitty")
         self.assertEqual(self.backups(), backups)
         self.assert_link(self.config / "git", REPO / "git")
-
-    def test_copy_mode_migrates_a_symlink_to_the_source(self):
-        target = self.config / "omarchy" / "plugins" / "andrew.active-window"
-        target.parent.mkdir(parents=True)
-        source = REPO / "omarchy" / "plugins" / "andrew.active-window"
-        target.symlink_to(source, target_is_directory=True)
-        self.install("omarchy")
-        self.assertTrue(target.is_dir())
-        self.assertFalse(target.is_symlink())
-        for original in source.rglob("*"):
-            if original.is_file():
-                self.assertEqual((target / original.relative_to(source)).read_bytes(), original.read_bytes())
-        self.assert_link(self.only_backup() / "omarchy__plugins__andrew.active-window", source)
 
     def test_dry_run_makes_no_changes_or_backups(self):
         target = self.home / ".zshrc"
         target.write_text("keep me")
-        self.install("--dry-run", "zsh", "omarchy")
+        self.install("--dry-run", "zsh", "kitty")
         self.assertEqual(target.read_text(), "keep me")
         self.assertEqual(list(self.config.iterdir()), [])
         self.assertFalse(self.state.exists())
@@ -189,45 +176,46 @@ class InstallerTests(unittest.TestCase):
                 self.assertEqual(list(backup.glob("restored-current*")), [])
                 self.assertFalse((backup / "restored").exists())
 
-    def test_failed_copy_preserves_partial_output_and_restores_original(self):
-        target = self.config / "omarchy" / "plugins" / "andrew.active-window"
+    def test_failed_link_preserves_partial_output_and_restores_original(self):
+        target = self.config / "git"
         target.mkdir(parents=True)
         (target / "personal").write_text("original")
         bin_dir = self.root / "bin"
         bin_dir.mkdir()
-        fake_cp = bin_dir / "cp"
-        fake_cp.write_text(
+        fake_ln = bin_dir / "ln"
+        fake_ln.write_text(
             '#!/bin/sh\n'
             'for destination do :; done\n'
             'mkdir -p "$destination"\n'
-            'printf "unfinished copy" > "$destination/partial-file"\n'
+            'printf "unfinished link" > "$destination/partial-file"\n'
             'exit 23\n'
         )
-        fake_cp.chmod(0o755)
+        fake_ln.chmod(0o755)
         self.env["PATH"] = str(bin_dir) + os.pathsep + self.env["PATH"]
 
-        self.install("omarchy", success=False)
+        self.install("git", "kitty", success=False)
         self.assertEqual((target / "personal").read_text(), "original")
         self.assertFalse((target / "partial-file").exists())
-        partial = self.only_backup() / "omarchy__plugins__andrew.active-window.partial"
-        self.assertEqual((partial / "partial-file").read_text(), "unfinished copy")
-        self.assertFalse((self.config / "hypr" / "uk-mac.xkb").exists())
+        partial = self.only_backup() / "git.partial"
+        self.assertEqual((partial / "partial-file").read_text(), "unfinished link")
+        self.assertFalse((self.config / "kitty").exists())
 
     def test_invalid_selection_is_rejected_before_changes(self):
         self.install("git", "unknown-config", success=False)
         self.assertEqual(list(self.config.iterdir()), [])
         self.assertFalse(self.state.exists())
 
-    def test_linux_profile_can_be_previewed_and_installed(self):
-        self.install("--linux", "--dry-run")
+    def test_darwin_profile_can_be_previewed_and_installed(self):
+        self.install("--darwin", "--dry-run")
         self.assertEqual(list(self.config.iterdir()), [])
         self.assertFalse(self.state.exists())
-        self.install("--linux")
+        self.install("--darwin")
         for name in ("nvim", "yazi", "git", "kitty"):
             self.assert_link(self.config / name, REPO / name)
         self.assert_link(self.home / ".zshrc", REPO / "zshrc")
-        self.assertTrue((self.config / "omarchy" / "shell.json").is_file())
-        self.assertFalse((self.home / ".skhdrc").exists())
+        self.assert_link(self.home / ".skhdrc", REPO / "skhdrc")
+        self.assert_link(self.config / "yabai", REPO / "yabai")
+        self.assert_link(self.home / ".local/bin/yabai-restart", REPO / "yabai/yabai-restart")
 
 
 if __name__ == "__main__":

@@ -28,7 +28,6 @@ vim.o.confirm = true
 vim.o.list = true
 vim.opt.listchars = { tab = '» ', trail = '·', nbsp = '␣' }
 
-require('config.remote_clipboard').setup()
 vim.o.clipboard = 'unnamedplus'
 
 --------------------------------

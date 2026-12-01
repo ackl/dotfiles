@@ -91,6 +91,9 @@ typeset -gi __NVM_LOADED=0
 
 nvm_on() {
   (( __NVM_LOADED )) && return 0
+  # NVM probes node/npm during startup, including inside command substitutions.
+  # Let those wrappers call the executable instead of recursively sourcing NVM.
+  (( ${__NVM_LOADING:-0} )) && return 0
 
   local nvm_script="$NVM_DIR/nvm.sh"
   if [[ ! -s "$nvm_script" && -n "$__BREW_PREFIX" ]]; then
@@ -102,6 +105,7 @@ nvm_on() {
   fi
 
   # Remove the wrapper so it cannot be mistaken for a successfully loaded NVM.
+  local __NVM_LOADING=1
   unfunction nvm 2>/dev/null
   source "$nvm_script"
 
@@ -136,6 +140,45 @@ __nvm_lazy() {
   nvm "$@"
 }
 functions[nvm]=$functions[__nvm_lazy]
+
+# Load in the parent shell so subprocesses (including Git hooks) inherit Node.
+for __node_tool in node npm npx corepack yarn pnpm; do
+  functions[$__node_tool]='
+    local tool="${funcstack[1]}"
+    nvm_on || return $?
+    command "$tool" "$@"
+  '
+done
+unset __node_tool
+
+git() {
+  if [[ -s "$NVM_DIR/nvm.sh" || ( -n "$__BREW_PREFIX" && -s "$__BREW_PREFIX/opt/nvm/nvm.sh" ) ]]; then
+    nvm_on || return $?
+  fi
+  command git "$@"
+}
+
+# Load Node before Neovim starts its language servers.
+nvim() {
+  nvm_on || return $?
+  command nvim "$@"
+}
+
+# Agents and other subprocesses cannot use shell functions. Resolve Node in a
+# subshell once at startup and inherit only its bin directory, keeping NVM lazy
+# in this shell. Preserve an already selected NVM version when available.
+__nvm_inherit_node_path() {
+  local node_bin="${NVM_BIN:-}"
+  if [[ ! -x "$node_bin/node" ]]; then
+    [[ -s "$NVM_DIR/nvm.sh" || ( -n "$__BREW_PREFIX" && -s "$__BREW_PREFIX/opt/nvm/nvm.sh" ) ]] || return 0
+    node_bin="$(nvm_on >/dev/null && print -r -- "${NVM_BIN:-}")" || return $?
+  fi
+  [[ -n "$node_bin" && -x "$node_bin/node" ]] || return 0
+  path=("$node_bin" "${(@)path:#$node_bin}")
+  export PATH
+}
+__nvm_inherit_node_path
+unfunction __nvm_inherit_node_path
 
 # ---- lazy jenv -----------------------------------------------------------------
 typeset -gi __JENV_LOADED=0
@@ -226,3 +269,21 @@ alias {um,umm,urm,uhh,uh,hmm,hmm,ehh,uhhh,idk}='navi'
 if [[ -r "$HOME/.openclaw/completions/openclaw.zsh" ]]; then
   source "$HOME/.openclaw/completions/openclaw.zsh"
 fi
+
+# export OPENROUTER_API_KEY=<set in ~/.zshrc.local, never commit>
+# export anthropic_base_url="https://openrouter.ai/api"
+# export anthropic_auth_token="$openrouter_api_key"
+# export anthropic_api_key="" # important: must be explicitly empty
+# export claude_code_enable_gateway_model_discovery=1 # optional: enables the gateway model picker
+#
+# export ANTHROPIC_MODEL="deepseek/deepseek-v4.1-flash-1017[1m]"
+# export ANTHROPIC_DEFAULT_OPUS_MODEL="deepseek/deepseek-v4.1-flash-1017[1m]"
+# export ANTHROPIC_DEFAULT_SONNET_MODEL="deepseek/deepseek-v4.1-flash-1017[1m]"
+# export ANTHROPIC_DEFAULT_HAIKU_MODEL="deepseek/deepseek-v4.1-flash-1017"
+# export CLAUDE_CODE_SUBAGENT_MODEL="deepseek/deepseek-v4.1-flash-1017"
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/andrew/.local/bin:$PATH"
+
+alias python=python3

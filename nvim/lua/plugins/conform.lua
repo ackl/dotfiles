@@ -1,3 +1,13 @@
+-- Prefer the project's Biome rules; preserve existing formatters elsewhere.
+local function biome_or(fallback)
+  return function(bufnr)
+    if vim.fs.root(bufnr, { 'biome.json', 'biome.jsonc' }) then
+      return { 'biome' }
+    end
+    return fallback
+  end
+end
+
 return {
   'stevearc/conform.nvim',
   event = { 'BufWritePre' },
@@ -21,11 +31,12 @@ return {
     formatters_by_ft = {
       lua = { 'stylua' },
       html = { 'htmlbeautifier' },
-      json = { 'fixjson' },
-      javascript = { 'prettier' },
-      javascriptreact = { 'prettier' },
-      typescript = { 'prettier' },
-      typescriptreact = { 'prettier' },
+      json = biome_or { 'fixjson' },
+      jsonc = biome_or {},
+      javascript = biome_or { 'prettier' },
+      javascriptreact = biome_or { 'prettier' },
+      typescript = biome_or { 'prettier' },
+      typescriptreact = biome_or { 'prettier' },
     },
     formatters = {
       prettier = {
