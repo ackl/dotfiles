@@ -58,8 +58,7 @@ cmd - return : kitty --single-instance -d ~
 
 # toggle scratchpad terminal (rule in yabairc); launch it if not running
 # titlebar-only hides the title bar but keeps the resize borders
-# border is drawn by kitty in the theme's active_border_color
-alt - return : yabai -m window --toggle term || kitty --title scratchpad -o hide_window_decorations=titlebar-only -o draw_window_borders_for_single_window=yes -o window_border_width=2pt -o background_opacity=0.86 -o macos_quit_when_last_window_closed=yes -d ~
+alt - return : yabai -m window --toggle term || kitty --title scratchpad -o hide_window_decorations=titlebar-only -o background_opacity=0.86 -o macos_quit_when_last_window_closed=yes -d ~
 # § key (ISO section, keycode 0x0A) does the same
 0x0A : skhd -k "alt - return"
 

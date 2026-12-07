@@ -7,6 +7,8 @@ yabai -m signal --add event=display_changed action="yabai -m config focus_follow
 yabai -m signal --add event=mission_control_exit action="yabai -m config focus_follows_mouse autoraise"
 yabai -m signal --add event=display_changed action="yabai -m config focus_follows_mouse autoraise"
 yabai -m signal --add event=mission_control_exit action="yabai -m config focus_follows_mouse autoraise"
+# yabai only dims the previously focused window when it is on the same space; 0.0 = auto, so it gets normal_window_opacity
+yabai -m signal --add label=dim_recent event=window_focused action="yabai -m window recent --opacity 0.0"
 sudo yabai --load-sa
 
 yabai -m rule --add app="Notes" sub-layer=above manage=off
@@ -37,7 +39,7 @@ yabai -m config                                 \
     window_opacity               on             \
     window_opacity_duration      0.0            \
     active_window_opacity        1.0            \
-    normal_window_opacity        0.78           \
+    normal_window_opacity        0.88           \
     insert_feedback_color        0xffb0c4de     \
     split_ratio                  0.50           \
     split_type                   auto           \
@@ -52,4 +54,7 @@ yabai -m config                                 \
     mouse_action2                resize         \
     mouse_drop_action            swap
 
+# focused-window border (yabai v6+ has none built in): brew install FelixKratz/formulae/borders
+# a second call just updates the running instance, so re-sourcing this file is safe
+borders active_color=0xffb0c4de inactive_color=0x00000000 width=5.0 &
 

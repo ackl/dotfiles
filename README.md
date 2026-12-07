@@ -11,7 +11,9 @@ Install the macOS profile:
 ```
 
 The macOS profile installs `nvim`, `yazi`, `git`, `kitty`, `zsh`, `skhd`, and
-`yabai`. The repo's Git config is installed as-is, backing up the old config
+`yabai`. The yabai config draws a focused-window border with
+[JankyBorders](https://github.com/FelixKratz/JankyBorders)
+(`brew install FelixKratz/formulae/borders`). The repo's Git config is installed as-is, backing up the old config
 rather than merging it.
 The Zsh config includes OS-specific `ls` aliases and pnpm
 paths, optional Homebrew detection, and lazy NVM loading from `$NVM_DIR` or
