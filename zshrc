@@ -265,6 +265,15 @@ alias lsa='ls -lah'
 alias tmux='zellij'
 alias {um,umm,urm,uhh,uh,hmm,hmm,ehh,uhhh,idk}='navi'
 
+# Run the hourly Memento import now, wait for it, then show its new log lines.
+memento-collect() {
+  local job="gui/$UID/com.altelyra.memento-collect" log="$HOME/.local/state/memento-collect/log"
+  local before=$(wc -l < "$log")
+  launchctl kickstart "$job" || return
+  until launchctl print "$job" | grep -q 'state = not running'; do sleep 1; done
+  tail -n +$((before + 1)) "$log"
+}
+
 # ---- completions ---------------------------------------------------------------
 if [[ -r "$HOME/.openclaw/completions/openclaw.zsh" ]]; then
   source "$HOME/.openclaw/completions/openclaw.zsh"
