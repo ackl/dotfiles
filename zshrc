@@ -178,6 +178,8 @@ __nvm_inherit_node_path() {
   export PATH
 }
 __nvm_inherit_node_path
+# After NVM, so pnpm's own commands win over copies in the Node directory.
+path_prepend "$PNPM_HOME/bin"
 unfunction __nvm_inherit_node_path
 
 # ---- lazy jenv -----------------------------------------------------------------
